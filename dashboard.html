@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Rekap Usulan Bantuan Pengadaan 2026</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        indoRed: '#FF0000',
+                        indoWhite: '#FFFFFF',
+                        govBlue: '#1e3a8a',
+                        govGreen: '#166534',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .accordion-content {
+            transition: max-height 0.3s ease-in-out, padding 0.3s ease;
+            max-height: 0;
+            overflow: hidden;
+        }
+        .accordion-content.open {
+            max-height: 2000px; /* arbitrary large value */
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+    <!-- Header -->
+    <header class="bg-govBlue text-white shadow-lg relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indoRed via-indoRed to-indoWhite"></div>
+        <div class="container mx-auto px-4 py-6">
+            <h1 class="text-3xl md:text-4xl font-bold mb-2">Dashboard Rekap Usulan Bantuan Pengadaan 2026</h1>
+            <p class="text-blue-200 text-lg">Ringkasan usulan anggaran untuk 5 Daerah, 36 Desa</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Summary Stats Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-md p-6 border-l-4 border-govBlue flex items-center">
+                <div class="rounded-full bg-blue-100 p-3 mr-4">
+                    <i class="fa-solid fa-map-location-dot text-2xl text-govBlue"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500 font-semibold uppercase">Total Daerah</p>
+                    <p class="text-2xl font-bold text-gray-800">5</p>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-md p-6 border-l-4 border-govGreen flex items-center">
+                <div class="rounded-full bg-green-100 p-3 mr-4">
+                    <i class="fa-solid fa-house-chimney text-2xl text-govGreen"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500 font-semibold uppercase">Total Desa/Kelurahan</p>
+                    <p class="text-2xl font-bold text-gray-800">36</p>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-govBlue to-blue-600 rounded-xl shadow-md p-6 text-white flex items-center transform hover:scale-105 transition-transform duration-300">
+                <div class="rounded-full bg-white/20 p-3 mr-4">
+                    <i class="fa-solid fa-rupiah-sign text-2xl text-white"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-blue-100 font-semibold uppercase">Grand Total Anggaran</p>
+                    <p class="text-2xl lg:text-3xl font-bold">Rp 70.978.200.020</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Total Anggaran Per Daerah</h2>
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Distribusi Anggaran (%)</h2>
+                <div class="chart-container flex justify-center">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daerah Summary Cards -->
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Rincian Per Daerah</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10" id="daerahCards">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Per-Region Detailed Sections -->
+        <div id="regionsContainer">
+            <!-- Populated by JS -->
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2026 Dashboard Pengadaan. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Data and Scripts -->
+    <script>
+        const formatRupiah = (number) => {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+        };
+
+        const dbData = [
+            {
+                name: "Kab. Bone Bolango",
+                total: 26109653450,
+                villages: [
+                    { name: "Desa Modolemo", total: 1375789010, items: [
+                        { no: 1, name: "Life Jacket (digabung dengan banana boat)", qty: 15, price: 100000, total: 1500000 },
+                        { no: 2, name: "Gazebo", qty: 10, price: 37000001, total: 370000010 },
+                        { no: 3, name: "Banana Boat", qty: 2, price: 15540000, total: 31080000 },
+                        { no: 4, name: "Speed Boat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 5, name: "Genset (maks 2)", qty: 2, price: 6604500, total: 13209000 }
+                    ]},
+                    { name: "Desa Huangobotu", total: 1375789010, items: [
+                        { no: 1, name: "Life Jacket (digabung dengan banana boat)", qty: 15, price: 100000, total: 1500000 },
+                        { no: 2, name: "Gazebo", qty: 10, price: 37000001, total: 370000010 },
+                        { no: 3, name: "Banana Boat", qty: 2, price: 15540000, total: 31080000 },
+                        { no: 4, name: "Speed Boat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 5, name: "Genset (maks 2)", qty: 2, price: 6604500, total: 13209000 }
+                    ]},
+                    { name: "Desa Botutonuo", total: 5220655550, items: [
+                        { no: 1, name: "Life Jacket", qty: 50, price: 100000, total: 5000000 },
+                        { no: 2, name: "Gazebo", qty: 50, price: 37000001, total: 1850000050 },
+                        { no: 3, name: "Banana Boat", qty: 2, price: 15540000, total: 31080000 },
+                        { no: 4, name: "Speed Boat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 5, name: "Alat snorkling", qty: 25, price: 1676100, total: 41902500 },
+                        { no: 6, name: "Alat selam full set", qty: 15, price: 64935000, total: 974025000 },
+                        { no: 8, name: "Kapal Pariwisata", qty: 1, price: 600000000, total: 600000000 },
+                        { no: 9, name: "Kompresor", qty: 1, price: 100000000, total: 100000000 },
+                        { no: 10, name: "Pelampung apung penanda area aman", qty: 14, price: 1332000, total: 18648000 },
+                        { no: 11, name: "Toilet portable", qty: 5, price: 35000000, total: 175000000 },
+                        { no: 12, name: "Mesin Pencacah Sampah", qty: 1, price: 55000000, total: 55000000 },
+                        { no: 13, name: "Tempat Sampah Portable", qty: 10, price: 1000000, total: 10000000 },
+                        { no: 14, name: "Perahu wisata transparan (Glass Bottom)", qty: 1, price: 400000000, total: 400000000 },
+                        { no: 15, name: "Perlengkapan Camping", qty: 0, price: 1512000, total: 0 }
+                    ]},
+                    { name: "Desa Oluhuta", total: 3700726010, items: [
+                        { no: 1, name: "Life Jacket", qty: 25, price: 100000, total: 2500000 },
+                        { no: 2, name: "Gazebo", qty: 10, price: 37000001, total: 370000010 },
+                        { no: 3, name: "Speed Boat", qty: 1, price: 480000000, total: 480000000 },
+                        { no: 4, name: "Alat snorkling", qty: 10, price: 1676100, total: 16761000 },
+                        { no: 5, name: "Alat selam full set", qty: 3, price: 64935000, total: 194805000 },
+                        { no: 6, name: "Katamaran", qty: 1, price: 1300000000, total: 1300000000 },
+                        { no: 7, name: "Kompresor", qty: 1, price: 100000000, total: 100000000 },
+                        { no: 8, name: "Pelampung apung", qty: 5, price: 1332000, total: 6660000 },
+                        { no: 9, name: "Toilet portable", qty: 8, price: 35000000, total: 280000000 },
+                        { no: 10, name: "Mesin Pencacah Sampah", qty: 1, price: 55000000, total: 55000000 },
+                        { no: 11, name: "Tempat Sampah Portable", qty: 24, price: 1000000, total: 24000000 },
+                        { no: 12, name: "Perahu wisata transparan (Glass Bottom)", qty: 2, price: 400000000, total: 800000000 },
+                        { no: 13, name: "Tenda Camping", qty: 10, price: 5000000, total: 50000000 },
+                        { no: 15, name: "Kano", qty: 3, price: 7000000, total: 21000000 }
+                    ]},
+                    { name: "Desa Olele", total: 3022910000, items: [
+                        { no: 2, name: "Speed Boat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 3, name: "Subwing", qty: 5, price: 12582000, total: 62910000 },
+                        { no: 4, name: "Alat selam full set", qty: 10, price: 50000000, total: 500000000 },
+                        { no: 5, name: "Katamaran", qty: 1, price: 1300000000, total: 1300000000 },
+                        { no: 6, name: "Kompresor Pengisian Tabung", qty: 2, price: 100000000, total: 200000000 }
+                    ]},
+                    { name: "Desa Tihu", total: 1852091000, items: [
+                        { no: 2, name: "Banana Boat", qty: 5, price: 15540000, total: 77700000 },
+                        { no: 3, name: "Hammock", qty: 10, price: 250000, total: 2500000 },
+                        { no: 4, name: "Alat snorkling", qty: 20, price: 1676100, total: 33522000 },
+                        { no: 5, name: "Alat selam full set", qty: 10, price: 50000000, total: 500000000 },
+                        { no: 7, name: "Kapal Pariwisata", qty: 1, price: 600000000, total: 600000000 },
+                        { no: 8, name: "Kompresor", qty: 1, price: 100000000, total: 100000000 },
+                        { no: 9, name: "Genset (maks 2)", qty: 2, price: 6604500, total: 13209000 },
+                        { no: 10, name: "Pelampung apung", qty: 5, price: 1332000, total: 6660000 },
+                        { no: 11, name: "Toilet portable", qty: 2, price: 35000000, total: 70000000 },
+                        { no: 12, name: "Tempat Sampah Portable", qty: 10, price: 1000000, total: 10000000 },
+                        { no: 13, name: "Tenda Camping", qty: 10, price: 5000000, total: 50000000 },
+                        { no: 18, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 20, price: 19425000, total: 388500000 }
+                    ]},
+                    { name: "Desa Tunas Jaya", total: 13209000, items: [
+                        { no: 1, name: "Genset (maks 2)", qty: 2, price: 6604500, total: 13209000 }
+                    ]},
+                    { name: "Desa Tamboo", total: 202884000, items: [
+                        { no: 1, name: "Genset (maks 2)", qty: 2, price: 6604500, total: 13209000 },
+                        { no: 2, name: "Toilet portable", qty: 5, price: 35000000, total: 92550000 },
+                        { no: 3, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 5, price: 19425000, total: 97125000 }
+                    ]},
+                    { name: "Desa Tolotio", total: 194250000, items: [
+                        { no: 1, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 10, price: 19425000, total: 194250000 }
+                    ]},
+                    { name: "Desa Botubarani", total: 6149641410, items: [
+                        { no: 1, name: "Life Jacket", qty: 20, price: 100000, total: 2000000 },
+                        { no: 3, name: "Gazebo", qty: 10, price: 37000001, total: 370000010 },
+                        { no: 4, name: "Banana Boat", qty: 1, price: 15540000, total: 15540000 },
+                        { no: 5, name: "Speed Boat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 7, name: "Kapal Pariwisata", qty: 2, price: 600000000, total: 1200000000 },
+                        { no: 9, name: "Mesin Pencacah Sampah", qty: 1, price: 36075000, total: 36075000 },
+                        { no: 10, name: "Tempat Sampah Portable", qty: 10, price: 1000000, total: 10000000 },
+                        { no: 11, name: "Perahu wisata", qty: 2, price: 206410050, total: 412820100 },
+                        { no: 12, name: "WC Portable", qty: 5, price: 35000000, total: 175000000 },
+                        { no: 13, name: "Perahu kaca Transparan Kecil", qty: 5, price: 5572440, total: 27862200 },
+                        { no: 14, name: "Perahu Kaca Transparan Besar", qty: 5, price: 548108820, total: 2740544100 },
+                        { no: 16, name: "Kursi citos (kursi plastik)", qty: 200, price: 999000, total: 199800000 }
+                    ]},
+                    { name: "Desa Molutabu", total: 2243308960, items: [
+                        { no: 2, name: "Gazebo", qty: 10, price: 37000001, total: 370000010 },
+                        { no: 3, name: "Banana Boat", qty: 1, price: 15540000, total: 15540000 },
+                        { no: 4, name: "Speed Boat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 5, name: "Alat snorkling", qty: 15, price: 1676100, total: 25141500 },
+                        { no: 8, name: "Kompresor", qty: 1, price: 100000000, total: 100000000 },
+                        { no: 9, name: "Toilet portable", qty: 5, price: 35000000, total: 175000000 },
+                        { no: 10, name: "Mesin Pencacah Sampah", qty: 1, price: 36075000, total: 36075000 },
+                        { no: 11, name: "Tempat Sampah Portable", qty: 15, price: 35000000, total: 525000000 },
+                        { no: 12, name: "Gerobak Sampah", qty: 5, price: 3950490, total: 19752450 },
+                        { no: 14, name: "Donut Boat", qty: 1, price: 16800000, total: 16800000 }
+                    ]},
+                    { name: "Desa Bilungala", total: 103729500, items: [
+                        { no: 2, name: "Genset (maks 2)", qty: 1, price: 6604500, total: 6604500 },
+                        { no: 3, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 5, price: 19425000, total: 97125000 }
+                    ]},
+                    { name: "Desa Bintalahe", total: 654670000, items: [
+                        { no: 3, name: "Kapal Pariwisata", qty: 1, price: 600000000, total: 600000000 },
+                        { no: 6, name: "Kursi santai & payung pantai", qty: 10, price: 5467000, total: 54670000 }
+                    ]}
+                ]
+            },
+            {
+                name: "Kab. Gorontalo",
+                total: 8540348790,
+                villages: [
+                    { name: "Desa Biluhu Timur", total: 2371096875, items: [
+                        { no: 1, name: "Gazebo", qty: 5, price: 21500000, total: 107500000 },
+                        { no: 2, name: "Banana Boat", qty: 1, price: 18106875, total: 18106875 },
+                        { no: 3, name: "Speed Boat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 4, name: "Alat snorkling + life jacket", qty: 10, price: 1276500, total: 12765000 },
+                        { no: 5, name: "Alat selam full set", qty: 5, price: 64935000, total: 324675000 },
+                        { no: 6, name: "Kapal Pariwisata", qty: 1, price: 600000000, total: 600000000 },
+                        { no: 7, name: "Toilet portable", qty: 2, price: 35000000, total: 70000000 },
+                        { no: 8, name: "Tempat Sampah Portable", qty: 12, price: 1000000, total: 12000000 },
+                        { no: 9, name: "Kursi santai & payung pantai", qty: 10, price: 5500000, total: 55000000 },
+                        { no: 10, name: "Donut Boat", qty: 1, price: 16800000, total: 16800000 },
+                        { no: 11, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 7, price: 27750000, total: 194250000 }
+                    ]},
+                    { name: "Desa Bongo", total: 3233663415, items: [
+                        { no: 1, name: "Life Jacket", qty: 50, price: 385170, total: 19258500 },
+                        { no: 2, name: "Peralatan Masak Kue Tradisional", qty: 3, price: 1386113, total: 4158339 },
+                        { no: 3, name: "Gazebo", qty: 5, price: 21500000, total: 107500000 },
+                        { no: 4, name: "Banana Boat", qty: 1, price: 18106875, total: 18106875 },
+                        { no: 5, name: "Speed Boat", qty: 1, price: 480000000, total: 480000000 },
+                        { no: 6, name: "Alat snorkling", qty: 20, price: 1276500, total: 25530000 },
+                        { no: 7, name: "Alat selam full set", qty: 5, price: 64935000, total: 324675000 },
+                        { no: 8, name: "Jetski", qty: 2, price: 300000000, total: 600000000 },
+                        { no: 9, name: "Kapal Pariwisata", qty: 1, price: 600000000, total: 600000000 },
+                        { no: 10, name: "Kompresor", qty: 1, price: 100000000, total: 100000000 },
+                        { no: 11, name: "Genset", qty: 1, price: 9000000, total: 9000000 },
+                        { no: 12, name: "Toilet portable", qty: 4, price: 35000000, total: 140000000 },
+                        { no: 13, name: "Mesin Pencacah Sampah", qty: 1, price: 55000000, total: 55000000 },
+                        { no: 14, name: "Gerobak Sampah", qty: 2, price: 3485400, total: 6970800 },
+                        { no: 15, name: "Playground", qty: 1, price: 13900001, total: 13900001 },
+                        { no: 16, name: "Kursi santai & payung pantai", qty: 5, price: 5500000, total: 27500000 },
+                        { no: 17, name: "Bean bag", qty: 5, price: 1662780, total: 8313900 },
+                        { no: 18, name: "PJU Solar Cell", qty: 25, price: 27750000, total: 693750000 }
+                    ]},
+                    { name: "Desa Kayubulan", total: 278750000, items: [
+                        { no: 1, name: "Toilet portable", qty: 4, price: 35000000, total: 140000000 },
+                        { no: 2, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 5, price: 27750000, total: 138750000 }
+                    ]},
+                    { name: "Desa Lamu", total: 166211500, items: [
+                        { no: 1, name: "Alat snorkling", qty: 1, price: 1276500, total: 1276500 },
+                        { no: 2, name: "Alat selam full set", qty: 1, price: 64935000, total: 64935000 },
+                        { no: 3, name: "Kompresor", qty: 1, price: 100000000, total: 100000000 }
+                    ]},
+                    { name: "Desa Langgula", total: 489250000, items: [
+                        { no: 1, name: "Tempat Sampah Portable", qty: 3, price: 1000000, total: 3000000 },
+                        { no: 2, name: "Toilet portable", qty: 2, price: 35000000, total: 70000000 },
+                        { no: 3, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 15, price: 27750000, total: 416250000 }
+                    ]},
+                    { name: "Desa Lopo", total: 937500000, items: [
+                        { no: 1, name: "Toilet Portable", qty: 3, price: 35000000, total: 105000000 },
+                        { no: 2, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 30, price: 27750000, total: 832500000 }
+                    ]},
+                    { name: "Desa Olimoo", total: 991877000, items: [
+                        { no: 1, name: "Papan informasi", qty: 2, price: 5938500, total: 11877000 },
+                        { no: 2, name: "Gazebo", qty: 10, price: 21500000, total: 215000000 },
+                        { no: 3, name: "Tempat Sampah Portable", qty: 5, price: 1000000, total: 5000000 },
+                        { no: 4, name: "Toilet Portable", qty: 3, price: 35000000, total: 105000000 },
+                        { no: 5, name: "Tenda Camping (full set)", qty: 20, price: 5000000, total: 100000000 },
+                        { no: 6, name: "Lampu Jalan Tenaga Surya (PLTS)", qty: 20, price: 27750000, total: 555000000 }
+                    ]},
+                    { name: "Desa Tontayuo", total: 72000000, items: [
+                        { no: 1, name: "Toilet portable", qty: 2, price: 35000000, total: 70000000 },
+                        { no: 2, name: "Tempat Sampah Portable", qty: 2, price: 1000000, total: 2000000 }
+                    ]}
+                ]
+            },
+            {
+                name: "Kota Gorontalo",
+                total: 15476872143,
+                villages: [
+                    { name: "Kel. Leato Selatan", total: 9430318920, items: [
+                        { no: 1, name: "Peralatan Snorkeling", qty: 20, price: 1676100, total: 33522000 },
+                        { no: 2, name: "Peralatan Selam", qty: 10, price: 64935000, total: 649350000 },
+                        { no: 3, name: "Compressor Pengisian Tabung Selam", qty: 1, price: 100000000, total: 100000000 },
+                        { no: 5, name: "Perahu Wisata", qty: 2, price: 600000000, total: 1200000000 },
+                        { no: 6, name: "Perahu/Kapal kegiatan wisata", qty: 2, price: 600000000, total: 1200000000 },
+                        { no: 7, name: "Gazebo", qty: 10, price: 37000001, total: 370000010 },
+                        { no: 8, name: "Kios Pedagang (kios kuliner)", qty: 10, price: 400000000, total: 4000000000 },
+                        { no: 9, name: "Tong sampah", qty: 15, price: 260850, total: 3912750 },
+                        { no: 10, name: "Gerobak sampah", qty: 3, price: 3950490, total: 11851470 },
+                        { no: 11, name: "Mesin Pencacah Sampah", qty: 1, price: 55000000, total: 55000000 },
+                        { no: 12, name: "Kendaraan ATV", qty: 1, price: 43320000, total: 43320000 },
+                        { no: 13, name: "Speedboat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 14, name: "Banana boat", qty: 1, price: 15540000, total: 15540000 },
+                        { no: 15, name: "Paddleboard", qty: 10, price: 9300000, total: 93000000 },
+                        { no: 16, name: "Flyboard", qty: 1, price: 174960000, total: 174960000 },
+                        { no: 17, name: "Rolling donut (donut boat)", qty: 1, price: 16800000, total: 16800000 },
+                        { no: 18, name: "Tenda Camping", qty: 10, price: 5000000, total: 50000000 },
+                        { no: 20, name: "Kendaraan Roda Tiga (viar)", qty: 1, price: 42144690, total: 42144690 },
+                        { no: 21, name: "Kursi", qty: 50, price: 495060, total: 24753000 },
+                        { no: 22, name: "Genset", qty: 2, price: 6604500, total: 13209000 },
+                        { no: 23, name: "Life jacket", qty: 20, price: 100000, total: 2000000 },
+                        { no: 24, name: "Mooring Buoy", qty: 5, price: 1332000, total: 6660000 },
+                        { no: 26, name: "Pelatihan diversifikasi olahan ikan", qty: 2, price: 1054500, total: 2109000 },
+                        { no: 27, name: "Pelatihan pembuatan sovenir", qty: 2, price: 105000000, total: 210000000 },
+                        { no: 28, name: "Kamera CCTV", qty: 10, price: 13930500, total: 139305000 },
+                        { no: 29, name: "Hand Talky", qty: 10, price: 688200, total: 6882000 },
+                        { no: 30, name: "Pelatihan selam dasar", qty: 1, price: 6000000, total: 6000000 }
+                    ]},
+                    { name: "Kel. Leato Utara", total: 1043676927, items: [
+                        { no: 1, name: "Mesin tempel 40 PK", qty: 3, price: 43123500, total: 129370500 },
+                        { no: 2, name: "Mesin tempel 15 PK", qty: 12, price: 25770500, total: 309246000 },
+                        { no: 3, name: "Mesin ketinting 6,5 PK", qty: 27, price: 9990000, total: 269730000 },
+                        { no: 4, name: "Mesin ketinting 9 PK", qty: 2, price: 11500000, total: 23000000 },
+                        { no: 6, name: "Mesin bubut set 2 meter", qty: 1, price: 9467400, total: 9467400 },
+                        { no: 9, name: "Genset 2500 w", qty: 7, price: 6640000, total: 46480000 },
+                        { no: 10, name: "Genset 50 KVA", qty: 1, price: 111000000, total: 111000000 },
+                        { no: 11, name: "Dongkrak", qty: 2, price: 2513651, total: 5027302 },
+                        { no: 12, name: "Bor miling", qty: 1, price: 7859000, total: 7859000 },
+                        { no: 13, name: "Pres 100 ton", qty: 1, price: 129136725, total: 129136725 },
+                        { no: 14, name: "Gergaji potong besi 16 inchi", qty: 1, price: 3360000, total: 3360000 }
+                    ]},
+                    { name: "Kel. Pohe", total: 796927740, items: [
+                        { no: 1, name: "Kapal Pariwisata", qty: 1, price: 600000000, total: 600000000 },
+                        { no: 2, name: "Tong Sampah", qty: 20, price: 260850, total: 5217000 },
+                        { no: 3, name: "Kendaraan roda 3 (viar)", qty: 2, price: 42144690, total: 84289380 },
+                        { no: 4, name: "Kursi", qty: 6, price: 495060, total: 2970360 },
+                        { no: 5, name: "Genset", qty: 3, price: 6604500, total: 19813500 },
+                        { no: 7, name: "Banana Boat + Perahu penarik", qty: 2, price: 15540000, total: 31080000 },
+                        { no: 8, name: "Container Both", qty: 10, price: 5355750, total: 53557500 }
+                    ]},
+                    { name: "Kel. Tanjung Kramat", total: 2061348730, items: [
+                        { no: 1, name: "Perahu Wisata", qty: 1, price: 99966600, total: 99966600 },
+                        { no: 2, name: "Perahu 3 GT", qty: 7, price: 84830000, total: 593810000 },
+                        { no: 3, name: "Mesin Kapal 15 PK", qty: 7, price: 38999850, total: 272998950 },
+                        { no: 4, name: "Banana Boat", qty: 2, price: 15540000, total: 31080000 },
+                        { no: 5, name: "Speedboat", qty: 2, price: 480000000, total: 960000000 },
+                        { no: 6, name: "Chest Freezer 550 liter", qty: 2, price: 12765000, total: 25530000 },
+                        { no: 7, name: "Genset 5.000 watt", qty: 1, price: 16540000, total: 16540000 },
+                        { no: 8, name: "Viar Roda 3", qty: 1, price: 42144690, total: 42144690 },
+                        { no: 9, name: "Tempat Sampah pilah", qty: 10, price: 1000000, total: 10000000 },
+                        { no: 10, name: "Gerobak Sampah", qty: 1, price: 3950490, total: 3950490 },
+                        { no: 11, name: "Mooring Buoy", qty: 4, price: 1332000, total: 5328000 }
+                    ]},
+                    { name: "Kel. Tenda", total: 2144599826, items: [
+                        { no: 1, name: "Mesin Ketinting 6,5 PK", qty: 15, price: 9990000, total: 149850000 },
+                        { no: 2, name: "Mesin Tempel 15 PK", qty: 10, price: 25770500, total: 257705000 },
+                        { no: 3, name: "Alat perbengkel Fullset", qty: 2, price: 1396000, total: 2792000 },
+                        { no: 4, name: "Compresor Mini", qty: 2, price: 1233210, total: 2466420 },
+                        { no: 5, name: "Rumpon Dalam", qty: 5, price: 75349000, total: 376745000 },
+                        { no: 6, name: "Genset 750 watt", qty: 5, price: 2331000, total: 11655000 },
+                        { no: 7, name: "GPS", qty: 5, price: 8014200, total: 40071000 },
+                        { no: 8, name: "VMS", qty: 5, price: 24264600, total: 121323000 },
+                        { no: 9, name: "Senter Kepala", qty: 100, price: 116689, total: 11668900 },
+                        { no: 10, name: "Life Jacket", qty: 100, price: 100000, total: 10000000 },
+                        { no: 11, name: "Alat Tangkap Hand Line", qty: 50, price: 17760000, total: 888000000 },
+                        { no: 12, name: "Coolbox 100 liter", qty: 10, price: 1500000, total: 15000000 },
+                        { no: 13, name: "Coolbox 500 liter", qty: 20, price: 6000000, total: 120000000 },
+                        { no: 14, name: "Modem Starlink", qty: 1, price: 6000000, total: 6000000 },
+                        { no: 15, name: "Timbangan duduk digital", qty: 2, price: 3052500, total: 6105000 },
+                        { no: 16, name: "Penggiling Bakso", qty: 2, price: 7187985, total: 14375970 },
+                        { no: 17, name: "Mesin pengemasan", qty: 2, price: 43736000, total: 87472000 },
+                        { no: 18, name: "Meja Stainless steel", qty: 2, price: 5538900, total: 11077800 },
+                        { no: 19, name: "Spiner", qty: 2, price: 2180350, total: 4360700 },
+                        { no: 20, name: "Chest Freezer 350 L", qty: 2, price: 3905018, total: 7810036 },
+                        { no: 21, name: "Box Styrofoam", qty: 2, price: 61000, total: 122000 }
+                    ]}
+                ]
+            },
+            {
+                name: "Kab. Kupang",
+                total: 4387118019,
+                villages: [
+                    { name: "Desa Lifuleo", total: 1037253583, items: [
+                        { no: 1, name: "Lopo/Gazebo", qty: 5, price: 37000001, total: 185000005 },
+                        { no: 2, name: "Toilet Portable", qty: 5, price: 35000000, total: 175000000 },
+                        { no: 3, name: "Gerobak jualan", qty: 15, price: 6438000, total: 96570000 },
+                        { no: 4, name: "Tempat sampah", qty: 10, price: 1000000, total: 10000000 },
+                        { no: 5, name: "Kendaraan Viar R3", qty: 1, price: 33588600, total: 33588600 },
+                        { no: 6, name: "Kendaraan ATV", qty: 5, price: 32000000, total: 160000000 },
+                        { no: 7, name: "Lampu Solar cell", qty: 6, price: 27579838, total: 165479028 },
+                        { no: '8a', name: "Handy Talki (HT)", qty: 5, price: 654900, total: 3274500 },
+                        { no: '8b', name: "TOA", qty: 2, price: 965700, total: 1931400 },
+                        { no: 9, name: "Perahu Wisata", qty: 1, price: 206410050, total: 206410050 }
+                    ]},
+                    { name: "Desa Akle", total: 1285433970, items: [
+                        { no: 1, name: "Lampu penerangan solar cell", qty: 20, price: 27579838, total: 551596760 },
+                        { no: 2, name: "Kendaraan viar R3", qty: 2, price: 33588600, total: 67177200 },
+                        { no: 3, name: "Motor Tempel 5GT", qty: 10, price: 66666001, total: 666660010 }
+                    ]},
+                    { name: "Desa Mata Air", total: 819850456, items: [
+                        { no: 1, name: "Perahu wisata", qty: 1, price: 206410050, total: 206410050 },
+                        { no: 2, name: "Gerobak kuliner", qty: 7, price: 7000000, total: 49000000 },
+                        { no: 3, name: "Camping gear", qty: 7, price: 1512000, total: 10584000 },
+                        { no: 4, name: "Kursi pantai + payung", qty: 5, price: 5467000, total: 27335000 },
+                        { no: 5, name: "Motor ATV", qty: 4, price: 32000000, total: 128000000 },
+                        { no: 6, name: "Tempat sampah portable", qty: 4, price: 1000000, total: 4000000 },
+                        { no: 7, name: "Kendaraan viar R3", qty: 1, price: 31840000, total: 31840000 },
+                        { no: 8, name: "Lampu jalan solar cell", qty: 5, price: 27750000, total: 138750000 },
+                        { no: 9, name: "TOA", qty: 2, price: 965700, total: 1931400 },
+                        { no: 10, name: "Gazebo", qty: 6, price: 37000001, total: 222000006 }
+                    ]},
+                    { name: "Desa Onansila", total: 1244580010, items: [
+                        { no: 1, name: "Mesin pompa air (penyiraman bawang)", qty: 8, price: 4717500, total: 37740000 },
+                        { no: 2, name: "Terpal 6x8 (jemur rumput laut)", qty: 16, price: 1500000, total: 24000000 },
+                        { no: 3, name: "Toilet Portable", qty: 5, price: 35000000, total: 175000000 },
+                        { no: 4, name: "Lampu jalan solar cell", qty: 10, price: 27750000, total: 277500000 },
+                        { no: 5, name: "Mesin tempel perahu", qty: 10, price: 66666001, total: 666660010 },
+                        { no: 6, name: "Kendaraan viar R3", qty: 2, price: 31840000, total: 63680000 }
+                    ]}
+                ]
+            },
+            {
+                name: "Kab. Sabu Raijua",
+                total: 16463907618,
+                villages: [
+                    { name: "Desa Kujiratu", total: 1529137823, items: [
+                        { no: 1, name: "Laptop Asus", qty: 1, price: 19699000, total: 19699000 },
+                        { no: 2, name: "Kamera Drone", qty: 1, price: 41398001, total: 41398001 },
+                        { no: '-', name: "Canon", qty: 1, price: 13600000, total: 13600000 },
+                        { no: 3, name: "Kamera GoPro", qty: 2, price: 11000893, total: 22001786 },
+                        { no: 4, name: "Jet Ski", qty: 1, price: 740573170, total: 740573170 },
+                        { no: 5, name: "Mobil-mobilan mini", qty: 5, price: 361741, total: 1808705 },
+                        { no: 6, name: "Drone", qty: 10, price: 41398001, total: 413980010 },
+                        { no: 7, name: "ATV", qty: 3, price: 32000000, total: 96000000 },
+                        { no: '-', name: "Helm", qty: '-', price: 505050, total: 1515150 },
+                        { no: '-', name: "Kaca Mata RayBan", qty: '-', price: 529000, total: 1587000 },
+                        { no: 8, name: "Pengadaan Wi-Fi", qty: 1, price: 7500000, total: 7500000 },
+                        { no: 9, name: "Tempat sampah", qty: 4, price: 1500000, total: 6000000 },
+                        { no: 10, name: "Bak sampah", qty: 1, price: 94905000, total: 94905000 },
+                        { no: 11, name: "Kursi santai dan payung", qty: 10, price: 5467000, total: 54670000 },
+                        { no: 12, name: "Playground", qty: 1, price: 13900001, total: 13900001 }
+                    ]},
+                    { name: "Desa Loborai", total: 3979858046, items: [
+                        { no: 1, name: "Wahana permainan anak (playground)", qty: 1, price: 5467000, total: 5467000 },
+                        { no: 2, name: "Rescue boat", qty: 1, price: 542065170, total: 542065170 },
+                        { no: 3, name: "Balon Udara", qty: 2, price: 49950000, total: 99900000 },
+                        { no: 4, name: "Kolam air tawar", qty: 1, price: 49894500, total: 49894500 },
+                        { no: 5, name: "Donat + speed Boat", qty: 1, price: 453236, total: 453236 },
+                        { no: '-', name: "(Speed Boat)", qty: '-', price: 3191250000, total: 3191250000 },
+                        { no: 6, name: "Teropong Bintang", qty: 1, price: 3885000, total: 3885000 },
+                        { no: 7, name: "Perosotan", qty: 1, price: 4107000, total: 4107000 },
+                        { no: 8, name: "Flying fox", qty: 1, price: 65490000, total: 65490000 },
+                        { no: 10, name: "Tiang listrik + kabel", qty: 1, price: 9990000, total: 9990000 },
+                        { no: '-', name: "Kabel per 100M", qty: 1, price: 2786100, total: 2786100 },
+                        { no: 12, name: "Pelampung ikan hiu", qty: 20, price: 228502, total: 4570040 }
+                    ]},
+                    { name: "Desa Mebba", total: 7268989465, items: [
+                        { no: 1, name: "Jetski Yamaha VX700s", qty: 2, price: 740573170, total: 1481146340 },
+                        { no: 2, name: "Sound system (10.000W)", qty: 1, price: 19536000, total: 19536000 },
+                        { no: 3, name: "Speed boat fiberglass + donat boat", qty: 1, price: 450000000, total: 450000000 },
+                        { no: '-', name: "Pelampung", qty: 1, price: 453236, total: 453236 },
+                        { no: 4, name: "Flying fish boat", qty: 1, price: 36297000, total: 36297000 },
+                        { no: 5, name: "Kursi santai dan payung pantai", qty: 20, price: 5467000, total: 109340000 },
+                        { no: 6, name: "Kapal penangkap ikan 8 GT", qty: 1, price: 4384500000, total: 4384500000 },
+                        { no: 7, name: "Drone + Kamera profesional", qty: 1, price: 41398001, total: 41398001 },
+                        { no: '-', name: "Kamera", qty: 1, price: 13600000, total: 13600000 },
+                        { no: 8, name: "Printer Epson 3210", qty: 2, price: 3885000, total: 7770000 },
+                        { no: 9, name: "Laptop Lenovo Legion", qty: 2, price: 25997000, total: 51994000 },
+                        { no: 10, name: "Cafe container transparan uk 4x6", qty: 5, price: 123199999, total: 615999995 },
+                        { no: 11, name: "Tempat sampah", qty: 10, price: 4551000, total: 45510000 },
+                        { no: 12, name: "Lampu hias outdoor waterproof", qty: 1, price: 444000, total: 444000 },
+                        { no: 13, name: "Kamera Bawah Air/GoPro", qty: 1, price: 11000893, total: 11000893 }
+                    ]},
+                    { name: "Desa Ledetalo", total: 1435955237, items: [
+                        { no: 1, name: "Jetski", qty: 1, price: 740573170, total: 740573170 },
+                        { no: 2, name: "Flyboard", qty: 1, price: 0, total: 0 },
+                        { no: 3, name: "Flying Fox", qty: 1, price: 65490000, total: 65490000 },
+                        { no: 4, name: "Fly fish", qty: 1, price: 36297000, total: 36297000 },
+                        { no: 5, name: "Banana boat/dolphin boat", qty: 1, price: 17292066, total: 17292066 },
+                        { no: 6, name: "Kursi santai dan payung", qty: 10, price: 5467000, total: 54670000 },
+                        { no: 7, name: "Beanbag besar/dewasa", qty: 10, price: 2600000, total: 26000000 },
+                        { no: 8, name: "Life jacket neoprane", qty: 20, price: 714300, total: 14286000 },
+                        { no: 9, name: "Kamera Gopro Hero 12", qty: 1, price: 13320000, total: 13320000 },
+                        { no: 10, name: "Printer Epson L3210", qty: 2, price: 3885000, total: 7770000 },
+                        { no: 11, name: "Laptop Lenovo Legion", qty: 2, price: 25997000, total: 51994000 },
+                        { no: 12, name: "Motor ATV", qty: 5, price: 32000000, total: 160000000 },
+                        { no: 13, name: "Drone DJI Mavic 4 Pro", qty: 1, price: 36676501, total: 36676501 },
+                        { no: 14, name: "Helm diving", qty: 5, price: 115300, total: 576500 },
+                        { no: 15, name: "Wifi starlink", qty: 1, price: 7500000, total: 7500000 },
+                        { no: 16, name: "Kacamata VR", qty: 2, price: 9500000, total: 19000000 },
+                        { no: 17, name: "Bronjong", qty: 200, price: 395000, total: 79000000 },
+                        { no: '-', name: "Batu kali", qty: '-', price: 300000, total: 60000000 },
+                        { no: 18, name: "Tempat sampah", qty: 10, price: 4551000, total: 45510000 }
+                    ]},
+                    { name: "Desa Wadumaddi", total: 1327054897, items: [
+                        { no: 1, name: "Kursi Balai dan payung pantai", qty: 25, price: 5467000, total: 136675000 },
+                        { no: 2, name: "Alat tenun semi mesin tradisional", qty: 40, price: 8000000, total: 320000000 },
+                        { no: 3, name: "Bahan tenun ikat (Benang dan obat-obatan)", qty: 40, price: 0, total: 0 },
+                        { no: 4, name: "Tempat sampah portable", qty: 20, price: 4551000, total: 91020000 },
+                        { no: 5, name: "Peralatan pengelolaan sampah", qty: 1, price: 494207403, total: 494207403 },
+                        { no: 6, name: "Peralatan camping full set", qty: 5, price: 1512000, total: 7560000 },
+                        { no: 10, name: "Freezer (300 Liter)", qty: 1, price: 4119000, total: 4119000 },
+                        { no: 11, name: "Kamera Profesional", qty: 1, price: 13600000, total: 13600000 },
+                        { no: 12, name: "Printer Epson 3210", qty: 1, price: 3885000, total: 3885000 },
+                        { no: 13, name: "Laptop Asus", qty: 1, price: 19699000, total: 19699000 },
+                        { no: 14, name: "Kamera bawah air/GoPro", qty: 1, price: 11000893, total: 11000893 },
+                        { no: 15, name: "Drone", qty: 1, price: 41398001, total: 41398001 },
+                        { no: 18, name: "Gladiator boat (4 org)", qty: 1, price: 22810000, total: 22810000 },
+                        { no: 19, name: "Sound System", qty: 1, price: 19536000, total: 19536000 },
+                        { no: 20, name: "Papan Selancar", qty: 5, price: 15508920, total: 77544600 },
+                        { no: 23, name: "Kendaraan ATV/RTV", qty: 2, price: 32000000, total: 64000000 }
+                    ]},
+                    { name: "Desa Jiwuwu", total: 922912150, items: [
+                        { no: 1, name: "Jetski", qty: 1, price: 740573170, total: 740573170 },
+                        { no: 2, name: "Flying fox", qty: 1, price: 65490000, total: 65490000 },
+                        { no: 3, name: "Kursi bale", qty: 10, price: 6000000, total: 60000000 },
+                        { no: '-', name: "Bean Bag", qty: 10, price: 284000, total: 2840000 },
+                        { no: 4, name: "Hammock pantai", qty: 5, price: 250000, total: 1250000 },
+                        { no: 5, name: "Papan Informasi", qty: 3, price: 2719500, total: 8158500 },
+                        { no: 6, name: "Papan penunjuk arah", qty: 5, price: 3069150, total: 15345750 },
+                        { no: 7, name: "Gerobak Sampah", qty: 2, price: 3950490, total: 7900980 },
+                        { no: 8, name: "Starlink", qty: 1, price: 7500000, total: 7500000 },
+                        { no: 9, name: "Showcase", qty: 1, price: 4773000, total: 4773000 },
+                        { no: 10, name: "Freezer", qty: 1, price: 4119000, total: 4119000 },
+                        { no: 11, name: "Printer (Hp smart tank)", qty: 1, price: 2825000, total: 2825000 },
+                        { no: 12, name: "Laptop Acer", qty: 1, price: 2136750, total: 2136750 }
+                    ]}
+                ]
+            }
+        ];
+
+        // Chart.js colors
+        const colors = [
+            'rgba(30, 58, 138, 0.8)', // govBlue
+            'rgba(22, 101, 52, 0.8)', // govGreen
+            'rgba(220, 38, 38, 0.8)', // indoRed
+            'rgba(14, 165, 233, 0.8)',
+            'rgba(245, 158, 11, 0.8)'
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Render Daerah Summary Cards
+            const daerahCardsContainer = document.getElementById('daerahCards');
+            dbData.forEach((daerah, idx) => {
+                daerahCardsContainer.innerHTML += `
+                    <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                        <h3 class="text-lg font-bold text-gray-700">${daerah.name}</h3>
+                        <p class="text-2xl font-extrabold text-govBlue mt-2">${formatRupiah(daerah.total)}</p>
+                        <p class="text-sm text-gray-500 mt-1">${daerah.villages.length} Desa/Kelurahan</p>
+                    </div>
+                `;
+            });
+
+            // Prepare Data for Charts
+            const labels = dbData.map(d => d.name);
+            const totals = dbData.map(d => d.total);
+
+            // Bar Chart
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Anggaran (Rp)',
+                        data: totals,
+                        backgroundColor: colors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => formatRupiah(context.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Rp ' + (value / 1000000000).toFixed(0) + ' M';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Pie Chart
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: totals,
+                        backgroundColor: colors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.label}: ${formatRupiah(context.raw)}`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Render Per-Region Sections
+            const regionsContainer = document.getElementById('regionsContainer');
+            dbData.forEach((daerah, dIdx) => {
+                let regionHTML = `
+                    <div class="bg-white rounded-xl shadow-md overflow-hidden mb-8">
+                        <div class="bg-slate-100 px-6 py-4 border-b border-gray-200 flex justify-between items-center cursor-pointer" onclick="toggleAccordion('region-${dIdx}')">
+                            <div>
+                                <h3 class="text-xl font-bold text-govBlue">${daerah.name}</h3>
+                                <p class="text-sm text-gray-600 font-semibold">${formatRupiah(daerah.total)}</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-gray-500 transition-transform duration-300" id="icon-region-${dIdx}"></i>
+                        </div>
+                        
+                        <div id="region-${dIdx}" class="accordion-content open">
+                            <div class="p-6">
+                                <!-- Desa Chart -->
+                                <div class="mb-8 bg-slate-50 p-4 rounded-lg border">
+                                    <h4 class="text-md font-bold mb-4 text-gray-700 text-center">Sebaran Anggaran Desa/Kelurahan - ${daerah.name}</h4>
+                                    <div class="chart-container" style="height: 250px;">
+                                        <canvas id="chart-region-${dIdx}"></canvas>
+                                    </div>
+                                </div>
+                                
+                                <!-- Desa Tables -->
+                                <div class="space-y-4">
+                `;
+
+                daerah.villages.forEach((desa, vIdx) => {
+                    let itemsRow = '';
+                    desa.items.forEach(item => {
+                        itemsRow += `
+                            <tr class="hover:bg-gray-50 border-b">
+                                <td class="px-4 py-2 text-center text-sm">${item.no}</td>
+                                <td class="px-4 py-2 text-sm font-medium text-gray-800">${item.name}</td>
+                                <td class="px-4 py-2 text-center text-sm">${item.qty}</td>
+                                <td class="px-4 py-2 text-right text-sm">${formatRupiah(item.price)}</td>
+                                <td class="px-4 py-2 text-right text-sm font-semibold">${formatRupiah(item.total)}</td>
+                            </tr>
+                        `;
+                    });
+
+                    regionHTML += `
+                        <div class="border rounded-lg overflow-hidden">
+                            <div class="bg-blue-50 px-4 py-3 flex justify-between items-center cursor-pointer hover:bg-blue-100 transition" onclick="toggleAccordion('desa-${dIdx}-${vIdx}')">
+                                <h5 class="font-bold text-gray-800"><i class="fa-solid fa-location-dot text-indoRed mr-2"></i>${desa.name}</h5>
+                                <div class="flex items-center space-x-4">
+                                    <span class="font-bold text-govGreen">${formatRupiah(desa.total)}</span>
+                                    <i class="fa-solid fa-chevron-down text-gray-500 transition-transform duration-300" id="icon-desa-${dIdx}-${vIdx}"></i>
+                                </div>
+                            </div>
+                            <div id="desa-${dIdx}-${vIdx}" class="accordion-content">
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full bg-white">
+                                        <thead class="bg-gray-800 text-white">
+                                            <tr>
+                                                <th class="px-4 py-2 text-center w-12 text-sm">No</th>
+                                                <th class="px-4 py-2 text-left text-sm">Nama Barang</th>
+                                                <th class="px-4 py-2 text-center w-24 text-sm">Jumlah</th>
+                                                <th class="px-4 py-2 text-right text-sm">Harga/Unit</th>
+                                                <th class="px-4 py-2 text-right text-sm">Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${itemsRow}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                regionHTML += `
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                regionsContainer.innerHTML += regionHTML;
+            });
+
+            // Initialize Region Charts after rendering
+            dbData.forEach((daerah, dIdx) => {
+                const ctx = document.getElementById(`chart-region-${dIdx}`).getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: daerah.villages.map(v => v.name),
+                        datasets: [{
+                            label: 'Anggaran (Rp)',
+                            data: daerah.villages.map(v => v.total),
+                            backgroundColor: 'rgba(22, 101, 52, 0.7)',
+                            borderColor: 'rgba(22, 101, 52, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => formatRupiah(context.raw)
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return 'Rp ' + (value / 1000000).toFixed(0) + ' Jt';
+                                    }
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    autoSkip: false,
+                                    maxRotation: 45,
+                                    minRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        });
+
+        function toggleAccordion(id) {
+            const content = document.getElementById(id);
+            const icon = document.getElementById(`icon-${id}`);
+            
+            if (content.classList.contains('open')) {
+                content.classList.remove('open');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                content.classList.add('open');
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+    </script>
+</body>
+</html>
